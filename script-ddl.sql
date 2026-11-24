@@ -1,15 +1,11 @@
 -- =========================================================================
--- BANCO DE DADOS: Amor &amp; Arte (Loja de Artesanato)
--- ARQUIVO: script-ddl.sql (Definição de Estrutura de Dados - DDL)
+-- ARQUIVO: script-ddl.sql
+-- BANCO DE DADOS: amor_e_arte
 -- =========================================================================
 
 DROP DATABASE IF EXISTS amor_e_arte;
 CREATE DATABASE amor_e_arte;
 USE amor_e_arte;
-
--- =========================================================================
--- 1. TABELA FORNECEDOR (Tabela Pai - Insumos e Matérias-Primas)
--- =========================================================================
 
 CREATE TABLE fornecedor (
     id_fornecedor INT AUTO_INCREMENT PRIMARY KEY,
@@ -19,20 +15,12 @@ CREATE TABLE fornecedor (
     cidade_uf VARCHAR(60) NOT NULL
 );
 
--- =========================================================================
--- 2. TABELA CATEGORIA (Tabela Pai - Classificação dos Produtos)
--- =========================================================================
-
 CREATE TABLE categoria (
     id_categoria INT AUTO_INCREMENT PRIMARY KEY,
     nome_categoria VARCHAR(50) NOT NULL,
     descricao VARCHAR(150) NOT NULL,
     desconto_padrao DECIMAL(5,2) NOT NULL DEFAULT 0.00 CHECK (desconto_padrao >= 0)
 );
-
--- =========================================================================
--- 3. TABELA CLIENTE (Tabela Pai - Consumidores e Artesãos)
--- =========================================================================
 
 CREATE TABLE cliente (
     id_cliente INT AUTO_INCREMENT PRIMARY KEY,
@@ -42,10 +30,6 @@ CREATE TABLE cliente (
     data_cadastro DATE NOT NULL DEFAULT (CURRENT_DATE)
 );
 
--- =========================================================================
--- 4. TABELA CLIENTE_EMAIL (Tabela Filha de Cliente - 1FN / Multivalorado)
--- =========================================================================
-
 CREATE TABLE cliente_email (
     id_cliente INT NOT NULL,
     email VARCHAR(100) NOT NULL,
@@ -54,10 +38,6 @@ CREATE TABLE cliente_email (
     PRIMARY KEY (id_cliente, email),
     FOREIGN KEY (id_cliente) REFERENCES cliente(id_cliente) ON DELETE CASCADE
 );
-
--- =========================================================================
--- 5. TABELA PRODUTO (Tabela Filha de Categoria e Fornecedor)
--- =========================================================================
 
 CREATE TABLE produto (
     id_produto INT AUTO_INCREMENT PRIMARY KEY,
@@ -70,10 +50,6 @@ CREATE TABLE produto (
     FOREIGN KEY (id_fornecedor) REFERENCES fornecedor(id_fornecedor)
 );
 
--- =========================================================================
--- 6. TABELA VENDA (Tabela Filha de Cliente)
--- =========================================================================
-
 CREATE TABLE venda (
     id_venda INT AUTO_INCREMENT PRIMARY KEY,
     data_venda DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -82,10 +58,6 @@ CREATE TABLE venda (
     id_cliente INT NOT NULL,
     FOREIGN KEY (id_cliente) REFERENCES cliente(id_cliente)
 );
-
--- =========================================================================
--- 7. TABELA ITEM_VENDA (Tabela Associativa N:M entre Venda e Produto)
--- =========================================================================
 
 CREATE TABLE item_venda (
     id_venda INT NOT NULL,
@@ -97,10 +69,6 @@ CREATE TABLE item_venda (
     FOREIGN KEY (id_venda) REFERENCES venda(id_venda),
     FOREIGN KEY (id_produto) REFERENCES produto(id_produto)
 );
-
--- =========================================================================
--- 8. TABELA PAGAMENTO (Tabela Filha de Venda)
--- =========================================================================
 
 CREATE TABLE pagamento (
     id_pagamento INT AUTO_INCREMENT PRIMARY KEY,
