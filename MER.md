@@ -114,4 +114,5 @@ O diagrama deve apresentar as seis entidades:
 
 Também deve representar as chaves primárias, as chaves estrangeiras e as cardinalidades descritas neste documento.
 
-![Diagrama Entidade-Relacionamento da loja Amor & Arte](https://github.com/user-attachments/assets/575de0f8-2e27-440b-9e76-e03dbd2bacfe)
+![Diagrama Entidade-Relacionamento da loja Amor & Arte](<img width="5048" height="3088" alt="image" src="https://github.com/user-attachments/assets/c323f665-65eb-4928-9b21-4be8fe6f77c6" />
+
