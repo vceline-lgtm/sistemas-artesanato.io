@@ -62,8 +62,162 @@ Os arquivos SQL seguem uma separação estrita de responsabilidades:
 
 ### 6.1. Modelo Conceitual (Notação Peter Chen)
 
-![Modelo Conceitual — Diagrama Entidade-Relacionamento (Notação Peter Chen)](.)
+```mermaid
+flowchart TB
+    %% Entidades (Retângulos)
+    FORN["FORNECEDOR"]
+    CAT["CATEGORIA"]
+    PROD["PRODUTO"]
+    CLI["CLIENTE"]
+    VEN["VENDA"]
+    PAG["PAGAMENTO"]
+
+    %% Relacionamentos (Losangos)
+    R_FORN{"fornece"}
+    R_CAT{"classifica"}
+    R_CONT{"contém"}
+    R_REAL{"realiza"}
+    R_POS{"possui"}
+
+    %% Ligações e Cardinalidades
+    FORN -- "1" --- R_FORN
+    R_FORN -- "N" --- PROD
+
+    CAT -- "1" --- R_CAT
+    R_CAT -- "N" --- PROD
+
+    PROD -- "N" --- R_CONT
+    R_CONT -- "M" --- VEN
+
+    CLI -- "1" --- R_REAL
+    R_REAL -- "N" --- VEN
+
+    VEN -- "1" --- R_POS
+    R_POS -- "N" --- PAG
+
+    %% Atributos FORNECEDOR
+    F1(["id_fornecedor (PK)"]) --- FORN
+    F2(["cnpj"]) --- FORN
+    F3(["nome_fantasia"]) --- FORN
+    F4(["telefone"]) --- FORN
+    F5(["cidade_uf"]) --- FORN
+
+    %% Atributos CATEGORIA
+    C1(["id_categoria (PK)"]) --- CAT
+    C2(["nome_categoria"]) --- CAT
+    C3(["descricao"]) --- CAT
+    C4(["desconto_padrao"]) --- CAT
+
+    %% Atributos PRODUTO
+    PROD --- P1(["id_produto (PK)"])
+    PROD --- P2(["nome_produto"])
+    PROD --- P3(["preco_base"])
+    PROD --- P4(["qtd_estoque"])
+    PROD --- P5(["ativo (Etapa 1)"])
+
+    %% Atributos do Relacionamento CONTÉM (N:M)
+    IV1(["quantidade_vendida"]) --- R_CONT
+    IV2(["preco_praticado"]) --- R_CONT
+    IV3(["desconto_item"]) --- R_CONT
+
+    %% Atributos CLIENTE
+    CL1(["id_cliente (PK)"]) --- CLI
+    CL2(["cpf"]) --- CLI
+    CL3(["nome"]) --- CLI
+    CL4(["telefone"]) --- CLI
+    CL5(["data_cadastro"]) --- CLI
+    CL6((("email (multivalorado)"))) --- CLI
+
+    %% Atributos VENDA
+    VEN --- V1(["id_venda (PK)"])
+    VEN --- V2(["data_venda"])
+    VEN --- V3(["valor_total"])
+    VEN --- V4(["status_venda"])
+    VEN --- V5(["canal_venda (Etapa 1)"])
+    VEN --- V6(["observacao (Etapa 1)"])
+
+    %% Atributos PAGAMENTO
+    PAG --- PG1(["id_pagamento (PK)"])
+    PAG --- PG2(["forma_pagamento"])
+    PAG --- PG3(["valor_pago"])
+    PAG --- PG4(["data_pagamento"])
+```
 
 ### 6.2. Modelo Lógico (Relacional / Crow's Foot)
 
-![Modelo Lógico — Diagrama Entidade-Relacionamento (Relacional)](.)
+```mermaid
+erDiagram
+    FORNECEDOR ||--|{ PRODUTO : fornece
+    CATEGORIA ||--|{ PRODUTO : classifica
+    CLIENTE ||--o{ CLIENTE_EMAIL : possui
+    CLIENTE ||--o{ VENDA : realiza
+    VENDA ||--|{ ITEM_VENDA : contem
+    PRODUTO ||--o{ ITEM_VENDA : compoe
+    VENDA ||--o{ PAGAMENTO : possui
+
+    FORNECEDOR {
+        int id_fornecedor PK
+        varchar cnpj UK
+        varchar nome_fantasia
+        varchar telefone
+        varchar cidade_uf
+    }
+
+    CATEGORIA {
+        int id_categoria PK
+        varchar nome_categoria UK
+        varchar descricao
+        decimal desconto_padrao
+    }
+
+    CLIENTE {
+        int id_cliente PK
+        varchar cpf UK
+        varchar nome
+        varchar telefone
+        date data_cadastro
+    }
+
+    CLIENTE_EMAIL {
+        int id_cliente PK,FK
+        varchar email PK
+        varchar tipo_email
+        char principal
+    }
+
+    PRODUTO {
+        int id_produto PK
+        varchar nome_produto
+        decimal preco_base
+        int qtd_estoque
+        char ativo
+        int id_categoria FK
+        int id_fornecedor FK
+    }
+
+    VENDA {
+        int id_venda PK
+        datetime data_venda
+        decimal valor_total
+        varchar status_venda
+        varchar canal_venda
+        varchar observacao
+        int id_cliente FK
+    }
+
+    ITEM_VENDA {
+        int id_venda PK,FK
+        int id_produto PK,FK
+        int quantidade_vendida
+        decimal preco_praticado
+        decimal desconto_item
+    }
+
+    PAGAMENTO {
+        int id_pagamento PK
+        varchar forma_pagamento
+        decimal valor_pago
+        datetime data_pagamento
+        int id_venda FK
+    }
+```
