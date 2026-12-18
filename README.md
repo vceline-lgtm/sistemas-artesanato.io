@@ -62,8 +62,10 @@ Os arquivos SQL seguem uma separação estrita de responsabilidades:
 
 ### 6.1. Modelo Conceitual (Notação Peter Chen)
 
-![Modelo Conceitual — Diagrama Entidade-Relacionamento (Notação Peter Chen)](.)
+![Modelo Conceitual — Diagrama Entidade-Relacionamento (Notação Peter Chen)](<img width="1850" height="900" alt="modelo-conceitual-peter-chen" src="https://github.com/user-attachments/assets/05799642-41cd-4f3d-b243-614a8d3c344a" />
+)
 
 ### 6.2. Modelo Lógico (Relacional / Crow's Foot)
 
-![Modelo Lógico — Diagrama Entidade-Relacionamento (Relacional)](.)
+![Modelo Lógico — Diagrama Entidade-Relacionamento (Relacional)](<img width="1680" height="700" alt="modelo-logico-relacional" src="https://github.com/user-attachments/assets/22b5e874-376e-4e0c-9efc-bd97ce71dbfb" />
+)
