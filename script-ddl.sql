@@ -264,6 +264,59 @@ CREATE TABLE IF NOT EXISTS pagamento (
 
 
 -- =========================================================================
+-- 10. EVOLUÇÃO DA ESTRUTURA DO BANCO (MANUTENÇÃO EVOLUTIVA)
+--
+-- Após os primeiros meses de operação da loja Amor & Arte, a gestão
+-- identificou a necessidade de evoluir duas tabelas do modelo original
+-- (produto e venda) para suportar novas demandas operacionais.
+-- =========================================================================
+
+-- -------------------------------------------------------------------------
+-- 10.1. ALTERAÇÃO NA TABELA PRODUTO
+--
+-- Regras de negócio motivadoras:
+-- 1) Controle de catálogo sem perda de histórico (coluna ativo):
+--    Alguns produtos artesanais são sazonais ou descontinuados pelos
+--    fornecedores. Em vez de excluir o produto e quebrar o histórico de
+--    vendas antigas (item_venda), o sistema passa a inativá-lo ('N').
+--    Valor padrão 'S' garante compatibilidade com produtos já cadastrados.
+--
+-- 2) Ampliação do nome/descrição curta (nome_produto):
+--    Peças artesanais personalizadas exigem nomes mais detalhados
+--    (dimensões, técnica e material). O limite foi ampliado de
+--    VARCHAR(100) para VARCHAR(150).
+-- -------------------------------------------------------------------------
+
+ALTER TABLE produto
+    ADD COLUMN ativo CHAR(1) NOT NULL DEFAULT 'S',
+    ADD CONSTRAINT chk_produto_ativo
+        CHECK (ativo IN ('S', 'N')),
+    MODIFY COLUMN nome_produto VARCHAR(150) NOT NULL;
+
+
+-- -------------------------------------------------------------------------
+-- 10.2. ALTERAÇÃO NA TABELA VENDA
+--
+-- Regras de negócio motivadoras:
+-- 1) Rastreamento de origem da venda (coluna canal_venda):
+--    A loja expandiu o atendimento para canais digitais (WhatsApp,
+--    Instagram e Site), além do balcão presencial. O campo permite medir
+--    o desempenho por canal de aquisição.
+--
+-- 2) Registro de observações operacionais (coluna observacao):
+--    Permite documentar pedidos personalizados, prazos combinados e
+--    anotações de auditoria diretamente no registro da venda.
+--    Os valores DEFAULT evitam falhas nos registros já existentes.
+-- -------------------------------------------------------------------------
+
+ALTER TABLE venda
+    ADD COLUMN canal_venda VARCHAR(20) NOT NULL DEFAULT 'Loja Física',
+    ADD COLUMN observacao VARCHAR(255) NOT NULL DEFAULT 'Sem observações',
+    ADD CONSTRAINT chk_venda_canal
+        CHECK (canal_venda IN ('Loja Física', 'WhatsApp', 'Instagram', 'Site'));
+
+
+-- =========================================================================
 -- FIM DO SCRIPT DDL
 --
 -- Foram criadas oito tabelas:
@@ -275,4 +328,8 @@ CREATE TABLE IF NOT EXISTS pagamento (
 -- 6. venda
 -- 7. item_venda
 -- 8. pagamento
+--
+-- Evolução estrutural aplicada em duas tabelas:
+-- - produto (adição de ativo + ampliação de nome_produto)
+-- - venda (adição de canal_venda e observacao)
 -- =========================================================================

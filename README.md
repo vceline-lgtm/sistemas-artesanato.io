@@ -1,82 +1,69 @@
-
-# Sistema de Gestão - Loja de Artesanato "Amor & Arte"
+# Sistema de Gestão — Loja de Artesanato "Amor & Arte"
 
 ## 1. Descrição do Minimundo
 
-Este projeto consiste no desenvolvimento de um banco de dados para a Loja de Artesanato Amor & Arte, um estabelecimento especializado na comercialização de produtos artesanais e suprimentos feitos à mão.
+Este projeto consiste no desenvolvimento, evolução e manutenção de um banco de dados relacional (MySQL) para a **Loja de Artesanato Amor & Arte**, um estabelecimento especializado na comercialização de produtos artesanais e suprimentos feitos à mão.
 
-O sistema tem como objetivo organizar e automatizar o cadastro de clientes, o controle de estoque, a classificação dos produtos por categorias e o registro das vendas realizadas.
-
-Além disso, permite armazenar os dados de contato dos clientes, incluindo a possibilidade de cadastrar mais de um endereço de e-mail para cada pessoa, e manter o histórico das compras efetuadas na loja.
+O sistema organiza e automatiza o cadastro de fornecedores, a classificação dos produtos por categorias, o controle de estoque, o cadastro de clientes (com múltiplos e-mails normalizados), o registro de vendas por canal de atendimento e o controle de pagamentos.
 
 ## 2. Problema do Mundo Real a ser Resolvido
 
-Atualmente, o controle de vendas e estoque de artigos artesanais pode ser realizado de forma manual ou descentralizada. Essa situação pode gerar problemas como:
+O controle manual ou descentralizado de vendas, compras e estoque de artigos artesanais costuma gerar problemas como:
 
 * Inconsistência na quantidade de produtos disponíveis em estoque;
-* Dificuldade no acompanhamento do histórico de compras dos clientes;
-* Repetição desnecessária de informações cadastrais;
-* Dificuldade na organização e localização dos produtos;
-* Falta de controle sobre os valores praticados nas vendas de itens personalizados;
-* Dificuldade no gerenciamento dos contatos dos clientes.
+* Dificuldade no acompanhamento do histórico de compras e canais de venda;
+* Repetição desnecessária de informações cadastrais e contatos multivalorados;
+* Falta de rastreabilidade sobre produtos descontinuados sem quebra de histórico;
+* Dificuldade no controle de pagamentos e na auditoria de registros de teste em produção.
 
-O banco de dados da Amor & Arte busca solucionar esses problemas por meio da centralização e organização das informações, garantindo maior controle sobre os produtos, clientes e transações comerciais.
+O banco de dados da **Amor & Arte** soluciona esses problemas por meio de modelagem normalizada (1FN, 2FN e 3FN), restrições de integridade referencial e rotinas auditadas de manutenção evolutiva, saneamento e inteligência de negócio.
 
-## 3. Regras de Negócio e Processos Atendidos
+## 3. Organização dos Scripts (Separation of Concerns)
 
-### Cadastro de Clientes
+Os arquivos SQL seguem uma separação estrita de responsabilidades:
 
-Cada cliente é cadastrado no sistema com informações como CPF, nome, telefone e endereço.
+* **`script-ddl.sql`**: Criação do banco `amor_e_arte`, das 8 tabelas com chaves primárias, estrangeiras e `CHECK` constraints, além da evolução estrutural via `ALTER TABLE`.
+* **`script-dml.sql`**: Povoamento inicial (Cenários 1 a 8), saneamento cadastral/operacional com `UPDATE` (Cenário 9) e expurgo seguro com `DELETE` respeitando dependências de chaves estrangeiras (Cenário 10).
+* **`script-dql.sql`**: Consultas investigativas prévias aos comandos de `UPDATE` e `DELETE` (evitando suposição de IDs) e relatórios gerenciais analíticos (`INNER JOIN`, `LEFT JOIN`, `GROUP BY` e agregações).
 
-O endereço é dividido em campos específicos, como logradouro, número, bairro, cidade, estado e CEP, facilitando a organização dos dados.
+### Ordem recomendada de execução
 
-O CPF é único para cada cliente, evitando cadastros duplicados.
+1. `script-ddl.sql` (estrutura inicial + evolução `ALTER TABLE`)
+2. `script-dml.sql` (povoamento inicial + saneamento + expurgo)
+3. `script-dql.sql` (relatórios gerenciais; as seções de investigação documentam o estado anterior ao saneamento/expurgo)
 
-### Cadastro de E-mails
+## 4. Estrutura do Banco de Dados (8 Tabelas)
 
-Um cliente pode possuir mais de um endereço de e-mail cadastrado.
+* **`fornecedor`**: Cadastro de fornecedores de matérias-primas e peças artesanais (`id_fornecedor`, `cnpj` único, `nome_fantasia`, `telefone`, `cidade_uf`).
+* **`categoria`**: Classificação do catálogo e desconto padrão (`id_categoria`, `nome_categoria` único, `descricao`, `desconto_padrao`).
+* **`cliente`**: Dados dos consumidores (`id_cliente`, `cpf` único, `nome`, `telefone`, `data_cadastro`).
+* **`cliente_email`**: Endereços de e-mail dos clientes em tabela separada para atendimento à 1FN (`id_cliente`, `email`, `tipo_email`, `principal`).
+* **`produto`**: Catálogo de produtos e estoque (`id_produto`, `nome_produto`, `preco_base`, `qtd_estoque`, `id_categoria`, `id_fornecedor`, além da coluna evolutiva `ativo`).
+* **`venda`**: Registro das transações comerciais (`id_venda`, `data_venda`, `valor_total`, `status_venda`, `id_cliente`, além das colunas evolutivas `canal_venda` e `observacao`).
+* **`item_venda`**: Entidade associativa N:M entre `venda` e `produto` (`id_venda`, `id_produto`, `quantidade_vendida`, `preco_praticado`, `desconto_item`).
+* **`pagamento`**: Pagamentos vinculados às vendas (`id_pagamento`, `forma_pagamento`, `valor_pago`, `data_pagamento`, `id_venda`).
 
-Para evitar o armazenamento de vários e-mails em um único campo, os endereços são registrados separadamente na entidade ClienteEmail, que mantém o vínculo com o respectivo cliente.
+## 5. Ciclo de Manutenção Evolutiva, Saneamento e Relatórios
 
-### Realização de Vendas e Pedidos
+### Etapa 1 — Evolução da Estrutura (`script-ddl.sql`)
+* **`produto`**: Adição da coluna `ativo` (`CHAR(1) NOT NULL DEFAULT 'S'`, `CHECK (ativo IN ('S', 'N'))`) para inativar itens sem perder o histórico de vendas, e ampliação de `nome_produto` de `VARCHAR(100)` para `VARCHAR(150)` para suportar descrições detalhadas de peças personalizadas.
+* **`venda`**: Adição das colunas `canal_venda` (`VARCHAR(20) NOT NULL DEFAULT 'Loja Física'` com `CHECK`) e `observacao` (`VARCHAR(255) NOT NULL DEFAULT 'Sem observações'`) para rastrear canais digitais e anotações operacionais.
 
-Um cliente pode realizar diversas compras na loja ao longo do tempo.
+### Etapa 2 — Investigação, Saneamento e Expurgo (`script-dql.sql` + `script-dml.sql`)
+* **Atualizações (`UPDATE`)**: Investigação prévia por filtros de negócio e atualização de **8 registros distintos** em 3 tabelas (`cliente`, `produto` e `venda`) utilizando suas chaves primárias exatas.
+* **Exclusões (`DELETE`)**: Auditoria de dependências da operação de teste `venda` `105` e expurgo seguro de **3 registros** na ordem correta de integridade referencial (`item_venda` -> `pagamento` -> `venda`).
 
-Cada venda possui um identificador próprio, data e horário de realização, valor total e identificação do cliente responsável pela compra.
+### Etapa 3 — Relatórios Gerenciais (`script-dql.sql`)
+* **3.1. Cruzamento Completo (`INNER JOIN` + `ORDER BY`)**: Consolidação de clientes, vendas, canais, produtos e subtotais por item, ordenados por data mais recente e maior valor.
+* **3.2. Ociosidade e Pendências (`LEFT JOIN` + `WHERE ... IS NULL`)**: Identificação de clientes sem vendas válidas após o saneamento.
+* **3.3. Indicadores por Categoria (`INNER JOIN` + `GROUP BY` + Agregações)**: Métricas de total de vendas, unidades vendidas, faturamento líquido, preço médio praticado e maior valor unitário por categoria.
 
-### Composição da Venda
+## 6. Diagramas do Banco de Dados
 
-Uma venda pode conter um ou mais produtos artesanais, e um mesmo produto pode estar presente em diferentes vendas.
+### 6.1. Modelo Conceitual (Notação Peter Chen)
 
-Para representar essa relação, utiliza-se a entidade ItemVenda, responsável por registrar a quantidade adquirida e o preço unitário praticado no momento da compra.
+![Modelo Conceitual — Diagrama Entidade-Relacionamento (Notação Peter Chen)](./modelo-conceitual-peter-chen.png)
 
-### Organização do Catálogo de Produtos
+### 6.2. Modelo Lógico (Relacional / Crow's Foot)
 
-Todos os produtos comercializados são classificados em categorias específicas, como:
-
-* Cerâmica e Argila;
-* Bordados e Crochê;
-* Pintura em Tela;
-* Esculturas em Madeira;
-* Insumos e Armarinho.
-
-Cada produto pertence a uma categoria, permitindo uma melhor organização do catálogo.
-
-### Controle de Estoque
-
-O sistema registra a quantidade disponível de cada produto, permitindo acompanhar o estoque da loja e auxiliar no controle dos materiais e artigos artesanais.
-
-## 4. Estrutura do Banco de Dados
-
-O modelo de dados da loja Amor & Arte é composto pelas seguintes entidades:
-
-* **Cliente:** armazena os dados pessoais e de endereço dos consumidores.
-* **ClienteEmail:** armazena os endereços de e-mail associados aos clientes.
-* **Venda:** registra as transações comerciais realizadas.
-* **Produto:** armazena os dados dos produtos e suas quantidades em estoque.
-* **Categoria:** organiza os produtos de acordo com seus tipos.
-* **ItemVenda:** registra os produtos que compõem cada venda, incluindo quantidade e preço praticado.
-
-A modelagem utiliza chaves primárias e estrangeiras para estabelecer os relacionamentos entre as entidades e garantir a integridade dos dados.
-
-Também são aplicados conceitos de normalização, como a Primeira, Segunda e Terceira Formas Normais (1FN, 2FN e 3FN), com o objetivo de reduzir redundâncias e evitar inconsistências no banco de dados.
+![Modelo Lógico — Diagrama Entidade-Relacionamento (Relacional)](./modelo-logico-relacional.png)

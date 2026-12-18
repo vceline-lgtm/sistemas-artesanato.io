@@ -172,10 +172,87 @@ VALUES
 
 
 -- =========================================================================
+-- CENÁRIO 9 — AUDITORIA E ATUALIZAÇÃO CADASTRAL/OPERACIONAL
+--
+-- Após a execução das consultas investigativas no script-dql.sql
+-- (seção INVESTIGAÇÃO PARA SANEAMENTO), aplicam-se 8 atualizações em
+-- registros distintos distribuídos em 3 tabelas (cliente, produto e venda),
+-- utilizando obrigatoriamente as chaves primárias identificadas.
+-- =========================================================================
+
+-- 1 e 2. Atualização cadastral de telefones na tabela cliente
+UPDATE cliente
+SET telefone = '(11) 99123-4567'
+WHERE id_cliente = 1;
+
+UPDATE cliente
+SET telefone = '(31) 98844-2211'
+WHERE id_cliente = 3;
+
+-- 3, 4 e 5. Saneamento do catálogo de produtos (reajuste, ampliação do
+-- nome após alteração para VARCHAR(150) e inativação via coluna ativo)
+UPDATE produto
+SET preco_base = 82.00,
+    qtd_estoque = 20
+WHERE id_produto = 1;
+
+UPDATE produto
+SET nome_produto = 'Quadro Tela Paisagem do Sertão Nordestino 40x60cm Pintado à Mão em Tinta Acrílica sobre Tecido de Linho Artesanal'
+WHERE id_produto = 3;
+
+UPDATE produto
+SET ativo = 'N',
+    qtd_estoque = 0
+WHERE id_produto = 5;
+
+-- 6, 7 e 8. Preenchimento das novas colunas canal_venda e observacao
+-- na tabela venda conforme histórico operacional auditado
+UPDATE venda
+SET canal_venda = 'WhatsApp',
+    observacao = 'Pedido personalizado com entrega agendada para o mesmo dia.'
+WHERE id_venda = 101;
+
+UPDATE venda
+SET canal_venda = 'Instagram',
+    observacao = 'Compra originada por campanha de divulgação de telas.'
+WHERE id_venda = 102;
+
+UPDATE venda
+SET canal_venda = 'Site',
+    observacao = 'Cliente solicitou embalagem especial para presente.'
+WHERE id_venda = 104;
+
+
+-- =========================================================================
+-- CENÁRIO 10 — EXPURGO DE REGISTROS INVÁLIDOS
+--
+-- Remoção definitiva dos 3 registros auditados referentes à operação de
+-- teste de venda 105 (identificada no script-dql.sql).
+--
+-- Ordem de exclusão respeitando a integridade referencial (filhas -> pai):
+-- 1. item_venda (chave primária composta: id_venda = 105, id_produto = 5)
+-- 2. pagamento (chave primária: id_pagamento = 5)
+-- 3. venda (chave primária: id_venda = 105)
+-- =========================================================================
+
+-- 1. Remover dependência na tabela filha item_venda
+DELETE FROM item_venda
+WHERE id_venda = 105
+  AND id_produto = 5;
+
+-- 2. Remover dependência na tabela filha pagamento
+DELETE FROM pagamento
+WHERE id_pagamento = 5;
+
+-- 3. Remover o registro pai na tabela venda
+DELETE FROM venda
+WHERE id_venda = 105;
+
+
+-- =========================================================================
 -- FIM DO SCRIPT DML
 --
--- Foram realizados registros nas oito tabelas:
---
+-- Povoamento inicial (Cenários 1 a 8):
 -- 1. fornecedor: 5 registros;
 -- 2. categoria: 5 registros;
 -- 3. cliente: 5 registros;
@@ -185,6 +262,8 @@ VALUES
 -- 7. item_venda: 6 registros;
 -- 8. pagamento: 5 registros.
 --
--- A narrativa demonstra a sequência de implantação da loja,
--- desde o cadastro dos fornecedores até o registro dos pagamentos.
+-- Saneamento e expurgo pós-implantação (Cenários 9 e 10):
+-- - 8 atualizações (UPDATE) distribuídas entre cliente, produto e venda;
+-- - 3 exclusões (DELETE) em item_venda, pagamento e venda, respeitando
+--   a ordem de integridade referencial.
 -- =========================================================================
